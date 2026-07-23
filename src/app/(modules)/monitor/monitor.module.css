@@ -1,0 +1,303 @@
+/*
+ * Hat Monitörü — tüm renk/yüzey değerleri MonitorClient kökünde
+ * theme.ts'ten CSS değişkeni olarak basılır (--m-*). Burada yalnızca
+ * yerleşim, animasyon ve durum sınıfları var.
+ */
+
+.root {
+  font-family: Inter, "IBM Plex Sans", sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: var(--m-bg);
+  color: var(--m-text1);
+  border-radius: var(--m-r-main);
+  padding: clamp(14px, 2.2vw, 26px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-weight: 400;
+}
+
+.muted {
+  color: var(--m-text2);
+  font-weight: 400;
+}
+
+.label {
+  font-size: 13px;
+  color: var(--m-text2);
+}
+
+/* ---- kart & hap temel yüzeyleri ---- */
+.card {
+  background: var(--m-card);
+  border: 1px solid var(--m-border);
+  border-radius: var(--m-r-card);
+  transition:
+    border-color 120ms var(--m-ease),
+    background 120ms var(--m-ease),
+    transform 120ms var(--m-ease);
+}
+.card:hover,
+.card:focus-visible {
+  border-color: var(--m-border-hover);
+  background: var(--m-card-hover);
+  transform: scale(1.01);
+  outline: none;
+}
+
+.pill {
+  composes: card;
+  border-radius: var(--m-r-pill);
+}
+
+/* ---- üst şerit ---- */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px 14px;
+  flex-wrap: wrap;
+}
+.lineBadge {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--m-r-pill);
+  background: var(--m-card);
+  border: 1px solid var(--m-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+.lineName {
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.statusPill {
+  composes: pill;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 16px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.breathDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--m-text1);
+  animation: breath 2.6s ease-in-out infinite;
+}
+@keyframes breath {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+.soundBtn {
+  composes: pill;
+  padding: 9px 14px;
+  font-size: 13px;
+  color: var(--m-text2);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+/* ---- ana kart ---- */
+.mainCard {
+  composes: card;
+  border-radius: var(--m-r-main);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: clamp(14px, 3vw, 40px);
+  padding: clamp(18px, 3vw, 36px);
+}
+@media (max-width: 720px) {
+  .mainCard {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+  .metricColRight { text-align: center !important; }
+}
+.metricCol {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.metricColRight {
+  composes: metricCol;
+  text-align: right;
+}
+.metricValue {
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 500;
+  line-height: 1.1;
+  margin-top: 3px;
+}
+.metricUnit {
+  font-size: 15px;
+  color: var(--m-text2);
+  font-weight: 400;
+}
+
+/* ---- halka ---- */
+.ringWrap {
+  position: relative;
+  width: 196px;
+  height: 196px;
+  flex-shrink: 0;
+}
+.dashRing {
+  position: absolute;
+  inset: -14px;
+  animation: spin 26s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.ringCenter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.ringValue {
+  font-size: 52px;
+  font-weight: 500;
+  line-height: 1;
+}
+.ringSub {
+  font-size: 13px;
+  color: var(--m-text2);
+  margin-top: 6px;
+}
+
+/* ---- istasyon slotları ---- */
+.slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+}
+.slot {
+  composes: pill;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px 12px 12px;
+  min-height: 58px;
+}
+.slotName {
+  font-size: 15px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.slotValue {
+  margin-left: auto;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.slotAlarm {
+  border-color: color-mix(in srgb, var(--m-alarm) 55%, transparent);
+}
+.slotAlarm:hover,
+.slotAlarm:focus-visible {
+  border-color: color-mix(in srgb, var(--m-alarm) 80%, transparent);
+}
+.slotAlarm .slotValue { color: var(--m-alarm); font-weight: 400; }
+.slotPlanned { opacity: 0.6; }
+.slotWaiting .slotValue { color: var(--m-text2); font-weight: 400; }
+.slotWaiting .slotName { color: var(--m-text2); }
+
+/* ---- vardiya hedefi şeridi ---- */
+.targetStrip {
+  composes: pill;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 13px 22px;
+}
+.track {
+  flex: 1;
+  height: 9px;
+  border-radius: var(--m-r-pill);
+  background: var(--m-bar-track);
+  overflow: hidden;
+}
+.trackFill {
+  height: 100%;
+  border-radius: var(--m-r-pill);
+  background: var(--m-bar-fill);
+}
+.targetValue {
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ---- alarm şeridi ---- */
+.alarmStrip {
+  composes: pill;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 14px 20px;
+}
+.pulseDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--m-alarm);
+  flex-shrink: 0;
+  animation: pulse 1.7s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1); }
+}
+.alarmText {
+  font-size: 15px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.durationPill {
+  margin-left: auto;
+  flex-shrink: 0;
+  border-radius: var(--m-r-pill);
+  background: var(--m-card);
+  border: 1px solid var(--m-border);
+  padding: 6px 14px;
+  font-size: 13px;
+  color: var(--m-text2);
+}
+
+/* ---- iskelet ---- */
+.skel {
+  background: rgba(255, 255, 255, 0.055);
+  border-radius: var(--m-r-card);
+  animation: skel 1.5s ease-in-out infinite;
+}
+@keyframes skel {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+/* ---- hareket azaltma ---- */
+@media (prefers-reduced-motion: reduce) {
+  .dashRing, .breathDot, .pulseDot, .skel { animation: none; }
+  .card, .pill { transition: none; }
+  .card:hover, .card:focus-visible { transform: none; }
+}

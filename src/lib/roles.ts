@@ -27,6 +27,7 @@ export interface MenuItem {
 
 export const MENU_ITEMS: MenuItem[] = [
   { href: "/panel", label: "Patron Paneli", roles: ["patron", "planlama"] },
+  { href: "/monitor", label: "Hat Monitörü", roles: ["patron", "planlama"] },
   { href: "/portal", label: "Sipariş Portali", roles: ["patron", "planlama", "musteri"] },
   { href: "/durus", label: "Duruş Kaydı", roles: ["planlama", "operator"] },
   { href: "/durus/analiz", label: "Duruş Analizi", roles: ["patron", "planlama"] },
