@@ -33,6 +33,26 @@ export const MENU_ITEMS: MenuItem[] = [
   { href: "/veri", label: "Veri Yönetimi", roles: ["planlama"] },
 ];
 
+/** Ek modüller — pakete sonradan eklenen, artık aktif modüller */
+export const EXTRA_MENU_ITEMS: MenuItem[] = [
+  { href: "/bakim", label: "Bakım", roles: ["patron", "planlama"] },
+  { href: "/kalip", label: "Kalıp Sicili", roles: ["patron", "planlama"] },
+  { href: "/denetim", label: "Denetim Kokpiti", roles: ["patron", "planlama"] },
+  { href: "/egitim", label: "Eğitim / İSG", roles: ["patron", "planlama"] },
+  { href: "/rfq", label: "RFQ Satınalma", roles: ["patron", "planlama"] },
+  { href: "/numune", label: "Numune Takibi", roles: ["patron", "planlama"] },
+];
+
+/** Eski kilitli rota → yeni modül rotası */
+export const LOCKED_SLUG_TO_ROUTE: Record<string, string> = {
+  bakim: "/bakim",
+  "kalip-sicili": "/kalip",
+  "denetim-kokpiti": "/denetim",
+  "egitim-isg": "/egitim",
+  "rfq-satinalma": "/rfq",
+  "numune-takibi": "/numune",
+};
+
 export interface LockedModule {
   slug: string;
   label: string;

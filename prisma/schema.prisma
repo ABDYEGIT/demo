@@ -8,13 +8,14 @@ datasource db {
 }
 
 model Customer {
-  id           Int     @id @default(autoincrement())
+  id           Int      @id @default(autoincrement())
   ad           String
   ulke         String
   iletisimKisi String
   eposta       String
-  dil          String  @default("tr") // tr | en | de
+  dil          String   @default("tr") // tr | en | de
   orders       Order[]
+  samples      Sample[]
 }
 
 model Product {
@@ -58,17 +59,21 @@ model Machine {
   devreyeAlmaYili   Int
   downtimeEvents    DowntimeEvent[]
   productionRecords ProductionRecord[]
+  maintenanceOrders MaintenanceOrder[]
 }
 
 model Employee {
-  id             Int             @id @default(autoincrement())
-  ad             String
-  sicilNo        String          @unique
-  bolum          String
-  vardiya        String // A | B | C
-  pozisyon       String
-  documents      Document[]
-  downtimeEvents DowntimeEvent[]
+  id                Int                @id @default(autoincrement())
+  ad                String
+  sicilNo           String             @unique
+  bolum             String
+  vardiya           String // A | B | C
+  pozisyon          String
+  documents         Document[]
+  downtimeEvents    DowntimeEvent[]
+  maintenanceOrders MaintenanceOrder[]
+  auditFindings     AuditFinding[]
+  trainingRecords   TrainingRecord[]
 }
 
 model Document {
@@ -113,4 +118,108 @@ model ProductionRecord {
   hataliAdet    Int
 
   @@unique([machineId, tarih, vardiya])
+}
+
+// ---------- Ek modüller (Bakım, Kalıp, Denetim, Eğitim/İSG, RFQ, Numune) ----------
+
+model MaintenanceOrder {
+  id               Int       @id @default(autoincrement())
+  no               String    @unique
+  machineId        Int
+  machine          Machine   @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  tip              String // planli | ariza
+  aciklama         String
+  durum            String // acik | devamEdiyor | tamamlandi
+  planlananTarih   DateTime
+  tamamlanmaTarihi DateTime?
+  sorumluId        Int
+  sorumlu          Employee  @relation(fields: [sorumluId], references: [id], onDelete: Cascade)
+  maliyet          Float?
+}
+
+model Mold {
+  id                Int      @id @default(autoincrement())
+  kod               String   @unique
+  ad                String
+  hat               String
+  baskiSayisi       Int
+  omurLimiti        Int
+  lokasyon          String
+  durum             String // aktif | revizyonda | emekli
+  sonRevizyonTarihi DateTime
+}
+
+model Audit {
+  id       Int            @id @default(autoincrement())
+  ad       String
+  tip      String // iso | musteri | ic
+  tarih    DateTime
+  durum    String // planlandi | hazirlik | tamamlandi
+  skor     Int?
+  findings AuditFinding[]
+}
+
+model AuditFinding {
+  id           Int      @id @default(autoincrement())
+  auditId      Int
+  audit        Audit    @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  madde        String
+  aciklama     String
+  onem         String // minor | major
+  durum        String // acik | kapali
+  sorumluId    Int
+  sorumlu      Employee @relation(fields: [sorumluId], references: [id], onDelete: Cascade)
+  terminTarihi DateTime
+}
+
+model Training {
+  id           Int              @id @default(autoincrement())
+  ad           String
+  tip          String // isg | mesleki | oryantasyon
+  gecerlilikAy Int
+  records      TrainingRecord[]
+}
+
+model TrainingRecord {
+  id               Int      @id @default(autoincrement())
+  trainingId       Int
+  training         Training @relation(fields: [trainingId], references: [id], onDelete: Cascade)
+  employeeId       Int
+  employee         Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  tarih            DateTime
+  gecerlilikTarihi DateTime
+}
+
+model Rfq {
+  id           Int        @id @default(autoincrement())
+  no           String     @unique
+  malzeme      String
+  miktar       Float
+  birim        String
+  durum        String // teklifToplama | degerlendirme | siparis
+  terminTarihi DateTime
+  quotes       RfqQuote[]
+}
+
+model RfqQuote {
+  id             Int     @id @default(autoincrement())
+  rfqId          Int
+  rfq            Rfq     @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+  tedarikci      String
+  fiyat          Float
+  paraBirimi     String // TRY | EUR | USD
+  teslimSuresiGun Int
+  secildi        Boolean @default(false)
+}
+
+model Sample {
+  id             Int       @id @default(autoincrement())
+  no             String    @unique
+  customerId     Int
+  customer       Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  urunAd         String
+  durum          String // hazirlaniyor | gonderildi | testte | onaylandi | reddedildi
+  talepTarihi    DateTime
+  gonderimTarihi DateTime?
+  not            String?
 }

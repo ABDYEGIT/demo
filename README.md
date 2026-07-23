@@ -42,7 +42,16 @@ Yetkisiz bir adrese gidilirse kullanıcı kendi ana ekranına yönlendirilir.
 | `/durus` | **Duruş Kaydı (Operatör)** | Tablet için: makine kartları (canlı durum + kronometre) → DURDU → kategorili büyük neden kartları → opsiyonel not → kaydet. Açık duruş ÇALIŞIYOR butonuyla kapatılır |
 | `/durus/analiz` | **Duruş Analizi** | Tarih aralığı + makine + vardiya filtresi; duruş nedenleri Pareto'su, makine bazlı OEE tablosu (kullanılabilirlik × performans × kalite), vardiya karşılaştırması, günlük OEE trendi |
 | `/veri` | **Veri Yönetimi** | Tüm çekirdek tablolar için CRUD: arama, sıralama, satır içi düzenleme (hücreye tıkla), ekleme, silme (onaylı), CSV içe/dışa aktarma, seed sıfırlama |
-| `/kilitli/…` | **Kilitli modüller** | Bakım, Kalıp Sicili, Denetim Kokpiti, Eğitim/İSG, RFQ Satınalma, Numune Takibi — "pakete dahil değil" sayfası + modül tanıtımı + temsili ekran görüntüsü (satış stratejisinin parçası) |
+| `/bakim` | **Bakım** | Açık iş emirleri, planlı bakım takvimi, arıza maliyeti; duruş modülündeki arıza kayıtlarıyla otomatik bağ |
+| `/kalip` | **Kalıp Sicili** | Kalıp ömrü çubukları (baskı/ömür), %90 üzeri ömür uyarısı, lokasyon ve revizyon takibi |
+| `/denetim` | **Denetim Kokpiti** | Denetim takvimi geri sayımı, hazırlık skoru, açık bulgu/aksiyon listesi, belge riski (çekirdek belge kayıtlarıyla entegre) |
+| `/egitim` | **Eğitim / İSG** | Sertifika geçerlilik takibi, süresi geçen/yaklaşan eğitimler, bölüm bazlı uyum oranları |
+| `/rfq` | **RFQ Satınalma** | Talep başına tedarikçi teklif karşılaştırması, en düşük fiyat vurgusu, sipariş durumu |
+| `/numune` | **Numune Takibi** | Talepten onaya 5 aşamalı pipeline görünümü, müşteri ve test notlarıyla |
+
+> Not: Bu 6 modül ilk kurguda "kilitli placeholder" olarak tasarlanmıştı; artık hepsi çalışan demo ekranlarıdır.
+> Eski `/kilitli/…` adresleri ilgili modüle yönlendirir. Satış senaryosunda "kilitli modül" hikâyesi anlatılacaksa
+> `src/lib/roles.ts` içindeki menü tanımlarından modüller kolayca kilitli görünüme geri alınabilir.
 
 ## Demo hikâyesi (seed verisi)
 
@@ -52,6 +61,8 @@ Yetkisiz bir adrese gidilirse kullanıcı kendi ana ekranına yönlendirilir.
 - Son 30 gün için ~290 duruş kaydı + günlük üretim kayıtları; OEE %55–80 bandında dalgalanır
 - **EKS-03 (Ekstrüder 3, Yerli Hat)** bilerek kötü performanslıdır — analiz ekranında hikâye anlatır
 - Seed 1 adet **açık duruş** bırakır (KNF-01, kalıp değişimi) — operatör ekranında kronometre canlı görünür
+- Ek modüller: 18 bakım iş emri, 14 kalıp (2'si ömür uyarısında), 4 denetim + 8 bulgu (ISO 9001 gözetimi 18 gün sonra),
+  170 eğitim kaydı, 6 RFQ + teklifler, 10 numune
 
 ## OEE hesabı
 

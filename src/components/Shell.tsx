@@ -3,57 +3,37 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { LOCKED_MODULES, MENU_ITEMS, type Role } from "@/lib/roles";
+import { EXTRA_MENU_ITEMS, MENU_ITEMS, type Role } from "@/lib/roles";
 import { RoleSwitcher } from "./RoleSwitcher";
-
-function LockIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" className="shrink-0 text-muted" aria-hidden>
-      <rect x="5" y="10" width="14" height="10" rx="2" stroke="currentColor" strokeWidth="2" />
-      <path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" strokeWidth="2" />
-    </svg>
-  );
-}
 
 export function Shell({ role, children }: { role: Role; children: React.ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
   const items = MENU_ITEMS.filter((m) => m.roles.includes(role));
-  // Kilitli modüller iç kullanıcılara görünür (satış stratejisi); müşteri ve operatör görmez
-  const showLocked = role === "patron" || role === "planlama";
+  const extraItems = EXTRA_MENU_ITEMS.filter((m) => m.roles.includes(role));
 
   const isActive = (href: string) =>
     href === "/durus" ? pathname === "/durus" : pathname === href || pathname.startsWith(href + "/");
 
+  const linkClass = (href: string) =>
+    `rounded-md px-3 py-2 text-sm transition-colors ${
+      isActive(href) ? "bg-brass/15 text-brass font-medium" : "text-ink/90 hover:bg-line/40"
+    }`;
+
   const nav = (
     <nav className="flex flex-col gap-0.5 p-3">
       {items.map((m) => (
-        <Link
-          key={m.href}
-          href={m.href}
-          onClick={() => setOpen(false)}
-          className={`rounded-md px-3 py-2 text-sm transition-colors ${
-            isActive(m.href) ? "bg-brass/15 text-brass font-medium" : "text-ink/90 hover:bg-line/40"
-          }`}
-        >
+        <Link key={m.href} href={m.href} onClick={() => setOpen(false)} className={linkClass(m.href)}>
           {m.label}
         </Link>
       ))}
-      {showLocked && (
+      {extraItems.length > 0 && (
         <>
-          <div className="mt-4 mb-1 px-3 text-[11px] uppercase tracking-wider text-muted">Diğer Modüller</div>
-          {LOCKED_MODULES.map((m) => (
-            <Link
-              key={m.slug}
-              href={`/kilitli/${m.slug}`}
-              onClick={() => setOpen(false)}
-              className={`flex items-center justify-between rounded-md px-3 py-2 text-sm transition-colors ${
-                pathname === `/kilitli/${m.slug}` ? "bg-line/50 text-ink" : "text-muted hover:bg-line/40"
-              }`}
-            >
+          <div className="mt-4 mb-1 px-3 text-[11px] uppercase tracking-wider text-muted">Ek Modüller</div>
+          {extraItems.map((m) => (
+            <Link key={m.href} href={m.href} onClick={() => setOpen(false)} className={linkClass(m.href)}>
               {m.label}
-              <LockIcon />
             </Link>
           ))}
         </>

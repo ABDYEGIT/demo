@@ -33,6 +33,15 @@ export async function runSeed(prisma: PrismaClient) {
   now = new Date();
 
   // Sıfırla (FK sırasına dikkat)
+  await prisma.rfqQuote.deleteMany();
+  await prisma.rfq.deleteMany();
+  await prisma.sample.deleteMany();
+  await prisma.trainingRecord.deleteMany();
+  await prisma.training.deleteMany();
+  await prisma.auditFinding.deleteMany();
+  await prisma.audit.deleteMany();
+  await prisma.mold.deleteMany();
+  await prisma.maintenanceOrder.deleteMany();
   await prisma.downtimeEvent.deleteMany();
   await prisma.productionRecord.deleteMany();
   await prisma.downtimeReason.deleteMany();
@@ -310,6 +319,220 @@ export async function runSeed(prisma: PrismaClient) {
       not: "Poşet ölçüsü değişimi — 30x40'tan 40x50'ye geçiş.",
     },
   });
+
+  // ---------------- Bakım iş emirleri ----------------
+  const bakimcilar = employees.filter((e) => e.bolum === "Bakım");
+  const bakimAciklamalari = {
+    planli: [
+      "6 aylık periyodik bakım — yağlama ve rulman kontrolü",
+      "Yıllık genel bakım — elektrik panosu termal kontrol",
+      "Filtre ve rezistans değişimi",
+      "Kayış-kasnak kontrolü ve gerginlik ayarı",
+      "Kalibrasyon — sıcaklık sensörleri",
+    ],
+    ariza: [
+      "Ekstrüder kovan ısıtıcısı arızası — rezistans değişimi",
+      "Sarıcı motor aşırı ısınma — rulman değişimi",
+      "Pnömatik valf kaçağı onarımı",
+      "Baskı ünitesi register kayması — servo ayar",
+      "Kesim bıçağı titreşim problemi",
+    ],
+  };
+  let moSeq = 1;
+  const maintenanceOrders = [];
+  for (let i = 0; i < 18; i++) {
+    const tip = i % 3 === 0 ? "ariza" : "planli";
+    // 6'sı açık/devam eden, kalanı tamamlanmış geçmiş kayıt
+    const acikMi = i < 6;
+    const planlanan = acikMi ? daysAhead(ri(0, 14)) : daysAgo(ri(5, 60));
+    const durum = acikMi ? (i < 3 ? "acik" : "devamEdiyor") : "tamamlandi";
+    maintenanceOrders.push(
+      await prisma.maintenanceOrder.create({
+        data: {
+          no: `BKM-2026-${String(moSeq++).padStart(3, "0")}`,
+          machineId: pick(machines).id,
+          tip,
+          aciklama: pick(bakimAciklamalari[tip as "planli" | "ariza"]),
+          durum,
+          planlananTarih: planlanan,
+          tamamlanmaTarihi: durum === "tamamlandi" ? new Date(planlanan.getTime() + ri(1, 3) * 86400000) : null,
+          sorumluId: pick(bakimcilar).id,
+          maliyet: tip === "ariza" ? ri(8, 120) * 500 : ri(2, 30) * 500,
+        },
+      })
+    );
+  }
+
+  // ---------------- Kalıp sicili ----------------
+  const moldData = [
+    { kod: "KLP-P3040", ad: "Poşet Kalıbı 30x40", hat: "Konfeksiyon", omur: 500000 },
+    { kod: "KLP-P4050", ad: "Poşet Kalıbı 40x50", hat: "Konfeksiyon", omur: 500000 },
+    { kod: "KLP-P5060", ad: "Poşet Kalıbı 50x60", hat: "Konfeksiyon", omur: 400000 },
+    { kod: "KLP-C6080", ad: "Çöp Torbası Kalıbı 60x80", hat: "Konfeksiyon", omur: 600000 },
+    { kod: "KLP-C7290", ad: "Çöp Torbası Kalıbı 72x90", hat: "Konfeksiyon", omur: 600000 },
+    { kod: "KLP-BB100", ad: "Big Bag Astar Kalıbı 100", hat: "Konfeksiyon", omur: 300000 },
+    { kod: "KLP-BB120", ad: "Big Bag Astar Kalıbı 120", hat: "Konfeksiyon", omur: 300000 },
+    { kod: "DIE-050", ad: "Film Kafası 50µ (Die)", hat: "Ekstrüzyon", omur: 800000 },
+    { kod: "DIE-080", ad: "Film Kafası 80µ (Die)", hat: "Ekstrüzyon", omur: 800000 },
+    { kod: "DIE-SERA", ad: "Sera Filmi Geniş Kafa", hat: "Ekstrüzyon", omur: 700000 },
+    { kod: "KLS-FLX6", ad: "Flekso Klişe Seti — 6 Renk", hat: "Ekstrüzyon", omur: 250000 },
+    { kod: "KLS-FLX4", ad: "Flekso Klişe Seti — 4 Renk", hat: "Ekstrüzyon", omur: 250000 },
+    { kod: "KLP-JEO15", ad: "Jeomembran Kalıbı 1.5mm", hat: "Ekstrüzyon", omur: 900000 },
+    { kod: "KLP-PLT", ad: "Palet Örtüsü Kalıbı", hat: "Konfeksiyon", omur: 350000 },
+  ];
+  const lokasyonlar = ["Kalıphane Raf A", "Kalıphane Raf B", "Kalıphane Raf C", "Hat üzerinde", "Revizyon atölyesi"];
+  for (let i = 0; i < moldData.length; i++) {
+    const m = moldData[i];
+    // 2 kalıp ömrünün sonuna yaklaşsın (>%90), 1'i revizyonda, 1'i emekli
+    const oran = i === 0 ? 0.93 : i === 3 ? 0.96 : i === 5 ? 1.0 : 0.15 + rnd() * 0.6;
+    const durum = i === 5 ? "emekli" : i === 10 ? "revizyonda" : "aktif";
+    await prisma.mold.create({
+      data: {
+        kod: m.kod,
+        ad: m.ad,
+        hat: m.hat,
+        baskiSayisi: Math.round(m.omur * oran),
+        omurLimiti: m.omur,
+        lokasyon: durum === "revizyonda" ? "Revizyon atölyesi" : pick(lokasyonlar),
+        durum,
+        sonRevizyonTarihi: daysAgo(ri(30, 400)),
+      },
+    });
+  }
+
+  // ---------------- Denetim kokpiti ----------------
+  const kaliteciler = employees.filter((e) => ["Kalite", "İdari", "Planlama"].includes(e.bolum));
+  const auditsData = [
+    { ad: "ISO 9001:2015 Gözetim Denetimi", tip: "iso", tarih: daysAhead(18), durum: "hazirlik", skor: null },
+    { ad: "Nordwind GmbH Tedarikçi Denetimi", tip: "musteri", tarih: daysAhead(35), durum: "planlandi", skor: null },
+    { ad: "ISO 14001 Ara Denetim", tip: "iso", tarih: daysAgo(45), durum: "tamamlandi", skor: 87 },
+    { ad: "İç Denetim — Üretim Süreçleri", tip: "ic", tarih: daysAgo(20), durum: "tamamlandi", skor: 78 },
+  ];
+  const audits = [];
+  for (const a of auditsData) audits.push(await prisma.audit.create({ data: a }));
+
+  const findingsData = [
+    { a: 0, madde: "7.1.5", aciklama: "Sıcaklık ölçüm cihazlarının kalibrasyon sertifikaları güncel değil", onem: "major", durum: "acik", termin: daysAhead(10) },
+    { a: 0, madde: "8.5.1", aciklama: "Ekstrüzyon proses parametre kayıtlarında eksik günler var", onem: "minor", durum: "acik", termin: daysAhead(14) },
+    { a: 0, madde: "7.2", aciklama: "Yeni operatörlerin oryantasyon eğitim kayıtları tamamlanmamış", onem: "minor", durum: "acik", termin: daysAhead(7) },
+    { a: 2, madde: "6.1.2", aciklama: "Atık ayrıştırma alanı etiketlemesi yetersiz", onem: "minor", durum: "kapali", termin: daysAgo(20) },
+    { a: 2, madde: "8.1", aciklama: "Kimyasal depolama alanında MSDS formları eksik", onem: "major", durum: "kapali", termin: daysAgo(15) },
+    { a: 3, madde: "İÇ-04", aciklama: "Vardiya teslim formları düzenli doldurulmuyor", onem: "minor", durum: "acik", termin: daysAhead(5) },
+    { a: 3, madde: "İÇ-07", aciklama: "Kalıp değişim süreleri hedefin üzerinde — iyileştirme planı yok", onem: "minor", durum: "acik", termin: daysAhead(21) },
+    { a: 3, madde: "İÇ-01", aciklama: "Hammadde giriş kontrol kayıtlarında imza eksikleri", onem: "major", durum: "kapali", termin: daysAgo(5) },
+  ];
+  for (const f of findingsData) {
+    await prisma.auditFinding.create({
+      data: {
+        auditId: audits[f.a].id,
+        madde: f.madde,
+        aciklama: f.aciklama,
+        onem: f.onem,
+        durum: f.durum,
+        sorumluId: pick(kaliteciler).id,
+        terminTarihi: f.termin,
+      },
+    });
+  }
+
+  // ---------------- Eğitim / İSG ----------------
+  const trainingData = [
+    { ad: "Temel İSG Eğitimi (Tehlikeli Sınıf)", tip: "isg", gecerlilikAy: 12 },
+    { ad: "Yangın ve Acil Durum Eğitimi", tip: "isg", gecerlilikAy: 12 },
+    { ad: "İlk Yardım Sertifikası", tip: "isg", gecerlilikAy: 36 },
+    { ad: "Yüksekte Çalışma Eğitimi", tip: "isg", gecerlilikAy: 24 },
+    { ad: "Forklift Operatörlük Belgesi", tip: "mesleki", gecerlilikAy: 60 },
+    { ad: "Ekstrüzyon Proses Eğitimi", tip: "mesleki", gecerlilikAy: 24 },
+    { ad: "Kalite Kontrol Teknikleri", tip: "mesleki", gecerlilikAy: 24 },
+    { ad: "İşe Başlangıç Oryantasyonu", tip: "oryantasyon", gecerlilikAy: 999 },
+  ];
+  const trainings = [];
+  for (const t of trainingData) trainings.push(await prisma.training.create({ data: t }));
+
+  let trainingCount = 0;
+  for (const emp of employees) {
+    // Herkese oryantasyon + 2-4 rastgele eğitim; bir kısmının süresi geçmiş/yakın olsun
+    const empTrainings = [trainings[7], ...[...trainings.slice(0, 7)].sort(() => rnd() - 0.5).slice(0, ri(2, 4))];
+    for (const t of empTrainings) {
+      const tarih = daysAgo(ri(30, 700));
+      let gecerlilik = new Date(tarih);
+      gecerlilik.setMonth(gecerlilik.getMonth() + t.gecerlilikAy);
+      await prisma.trainingRecord.create({
+        data: { trainingId: t.id, employeeId: emp.id, tarih, gecerlilikTarihi: gecerlilik },
+      });
+      trainingCount++;
+    }
+  }
+
+  // ---------------- RFQ Satınalma ----------------
+  const rfqData = [
+    { malzeme: "LDPE Granül (Film kalite)", miktar: 44000, birim: "kg", durum: "degerlendirme", termin: daysAhead(20) },
+    { malzeme: "LLDPE Granül C4", miktar: 22000, birim: "kg", durum: "teklifToplama", termin: daysAhead(30) },
+    { malzeme: "Masterbatch — UV Katkı", miktar: 1500, birim: "kg", durum: "degerlendirme", termin: daysAhead(15) },
+    { malzeme: "Flekso Baskı Mürekkebi (CMYK Set)", miktar: 800, birim: "kg", durum: "siparis", termin: daysAhead(10) },
+    { malzeme: "Ekstrüder Rezistans Seti (EKS-03)", miktar: 12, birim: "adet", durum: "siparis", termin: daysAhead(7) },
+    { malzeme: "Karton Masura 76mm", miktar: 5000, birim: "adet", durum: "teklifToplama", termin: daysAhead(25) },
+  ];
+  const tedarikciler = ["Petkim Dağıtım A.Ş.", "PolimerSan Ltd.", "Ege Kimya Tic.", "Marmara Plastik Hammadde", "Teknik Makina Yedek Parça"];
+  let rfqSeq = 1;
+  for (const r of rfqData) {
+    const rfq = await prisma.rfq.create({
+      data: {
+        no: `RFQ-2026-${String(rfqSeq++).padStart(3, "0")}`,
+        malzeme: r.malzeme,
+        miktar: r.miktar,
+        birim: r.birim,
+        durum: r.durum,
+        terminTarihi: r.termin,
+      },
+    });
+    const quoteCount = r.durum === "teklifToplama" ? ri(1, 2) : 3;
+    const basePrice = ri(20, 400);
+    const secilenIdx = r.durum === "siparis" ? 0 : -1;
+    const teds = [...tedarikciler].sort(() => rnd() - 0.5).slice(0, quoteCount);
+    for (let q = 0; q < teds.length; q++) {
+      await prisma.rfqQuote.create({
+        data: {
+          rfqId: rfq.id,
+          tedarikci: teds[q],
+          fiyat: Math.round(basePrice * (1 + q * (0.03 + rnd() * 0.08)) * 100) / 100,
+          paraBirimi: rnd() < 0.4 ? "USD" : "TRY",
+          teslimSuresiGun: ri(5, 45),
+          secildi: q === secilenIdx,
+        },
+      });
+    }
+  }
+  // ---------------- Numune takibi ----------------
+  const sampleData = [
+    { musteri: "Nordwind GmbH", urun: "UV Katkılı Sera Filmi 150µ", durum: "testte", talep: daysAgo(12), gonderim: daysAgo(5), not: "DIN EN 13206 testi sürüyor" },
+    { musteri: "Van der Berg Textiel B.V.", urun: "Kumaş Koruma Kılıfı XL — baskılı", durum: "onaylandi", talep: daysAgo(40), gonderim: daysAgo(30), not: "Onay geldi, fiyat teklifi bekleniyor" },
+    { musteri: "Wisła Opakowania Sp. z o.o.", urun: "Shrink Film 19µ (ince)", durum: "gonderildi", talep: daysAgo(8), gonderim: daysAgo(2), not: null },
+    { musteri: "Aksoy Tekstil San. Tic. A.Ş.", urun: "Antistatik Masura Filmi — geniş", durum: "hazirlaniyor", talep: daysAgo(3), gonderim: null, not: "Laboratuvar karışım denemesi yapılıyor" },
+    { musteri: "Alpenfolie AG", urun: "Jeomembran 2.5mm", durum: "testte", talep: daysAgo(20), gonderim: daysAgo(10), not: null },
+    { musteri: "Lyon Emballage SARL", urun: "Baskılı Poşet 35x45 — 8 renk", durum: "reddedildi", talep: daysAgo(60), gonderim: daysAgo(45), not: "Renk toleransı dışında — revize numune planlanacak" },
+    { musteri: "Meriç Ambalaj Ltd. Şti.", urun: "Çöp Torbası Jumbo — geri dönüşümlü", durum: "onaylandi", talep: daysAgo(35), gonderim: daysAgo(25), not: "SIP-2026-0044 siparişine dönüştü" },
+    { musteri: "Baltic Pack OÜ", urun: "Streç Film 20µ Makine Tipi", durum: "gonderildi", talep: daysAgo(6), gonderim: daysAgo(1), not: null },
+    { musteri: "Anadolu Sera Sistemleri A.Ş.", urun: "Sera Filmi 120µ — IR katkılı", durum: "testte", talep: daysAgo(15), gonderim: daysAgo(9), not: "Sahada kış testi" },
+    { musteri: "Çorlu Plastik Sanayi A.Ş.", urun: "PE Boru Kılıfı 80cm", durum: "hazirlaniyor", talep: daysAgo(2), gonderim: null, not: null },
+  ];
+  let smpSeq = 1;
+  for (const s of sampleData) {
+    const cust = customers.find((c) => c.ad === s.musteri) ?? pick(customers);
+    await prisma.sample.create({
+      data: {
+        no: `NMN-2026-${String(smpSeq++).padStart(3, "0")}`,
+        customerId: cust.id,
+        urunAd: s.urun,
+        durum: s.durum,
+        talepTarihi: s.talep,
+        gonderimTarihi: s.gonderim,
+        not: s.not,
+      },
+    });
+  }
+
+  console.log(`Ek modüller: ${maintenanceOrders.length} bakım emri, ${moldData.length} kalıp, ${audits.length} denetim/${findingsData.length} bulgu, ${trainingCount} eğitim kaydı, ${rfqData.length} RFQ, ${sampleData.length} numune`);
 
   console.log(`Seed tamamlandı:
   ${customers.length} müşteri, ${products.length} ürün, ${orders.length} sipariş
