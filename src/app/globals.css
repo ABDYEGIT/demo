@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-bg text-ink font-body antialiased;
+}
+
+h1, h2, h3, h4 {
+  @apply font-display;
+}
+
+/* İnce, koyu kaydırma çubukları */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2c3a47 transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #2c3a47;
+  border-radius: 4px;
+}
+
+@layer components {
+  .card {
+    @apply bg-panel border border-line rounded-lg;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium
+      border border-line bg-panel hover:border-brass/60 transition-colors disabled:opacity-40
+      disabled:pointer-events-none;
+  }
+  .btn-brass {
+    @apply btn bg-brass text-bg border-brass hover:bg-brass/90 hover:border-brass font-semibold;
+  }
+  .btn-danger {
+    @apply btn bg-neg/15 text-neg border-neg/40 hover:border-neg;
+  }
+  .input {
+    @apply bg-bg border border-line rounded-md px-3 py-2 text-sm text-ink placeholder:text-muted
+      focus:outline-none focus:border-brass/70 w-full;
+  }
+  .table-head {
+    @apply text-left text-xs uppercase tracking-wider text-muted font-medium px-3 py-2 border-b border-line whitespace-nowrap;
+  }
+  .table-cell {
+    @apply px-3 py-2 border-b border-line/60 text-sm whitespace-nowrap;
+  }
+}

@@ -1,0 +1,116 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Customer {
+  id           Int     @id @default(autoincrement())
+  ad           String
+  ulke         String
+  iletisimKisi String
+  eposta       String
+  dil          String  @default("tr") // tr | en | de
+  orders       Order[]
+}
+
+model Product {
+  id         Int         @id @default(autoincrement())
+  kod        String      @unique
+  ad         String
+  birim      String // adet, kg, m, top ...
+  kategori   String
+  orderLines OrderLine[]
+}
+
+model Order {
+  id           Int         @id @default(autoincrement())
+  no           String      @unique
+  customerId   Int
+  customer     Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  tarih        DateTime
+  terminTarihi DateTime
+  durum        String // beklemede | uretimde | kalitede | sevkeHazir | sevkEdildi
+  tutar        Float
+  paraBirimi   String // TRY | EUR
+  lines        OrderLine[]
+}
+
+model OrderLine {
+  id         Int     @id @default(autoincrement())
+  orderId    Int
+  order      Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId  Int
+  product    Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  miktar     Float
+  birimFiyat Float
+}
+
+model Machine {
+  id                Int                @id @default(autoincrement())
+  kod               String             @unique
+  ad                String
+  hat               String // Ekstrüzyon | Konfeksiyon
+  tip               String
+  devreyeAlmaYili   Int
+  downtimeEvents    DowntimeEvent[]
+  productionRecords ProductionRecord[]
+}
+
+model Employee {
+  id             Int             @id @default(autoincrement())
+  ad             String
+  sicilNo        String          @unique
+  bolum          String
+  vardiya        String // A | B | C
+  pozisyon       String
+  documents      Document[]
+  downtimeEvents DowntimeEvent[]
+}
+
+model Document {
+  id               Int      @id @default(autoincrement())
+  ad               String
+  tip              String // sertifika | prosedur | talimat
+  gecerlilikTarihi DateTime
+  sorumluId        Int
+  sorumlu          Employee @relation(fields: [sorumluId], references: [id], onDelete: Cascade)
+}
+
+model DowntimeReason {
+  id       Int             @id @default(autoincrement())
+  kod      String          @unique
+  ad       String
+  kategori String // ariza | kalipDegisimi | malzemeBekleme | operatorYok | planliBakim | diger
+  events   DowntimeEvent[]
+}
+
+model DowntimeEvent {
+  id         Int            @id @default(autoincrement())
+  machineId  Int
+  machine    Machine        @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  reasonId   Int
+  reason     DowntimeReason @relation(fields: [reasonId], references: [id], onDelete: Cascade)
+  baslangic  DateTime
+  bitis      DateTime?
+  vardiya    String // A | B | C
+  kaydedenId Int
+  kaydeden   Employee       @relation(fields: [kaydedenId], references: [id], onDelete: Cascade)
+  not        String?
+}
+
+model ProductionRecord {
+  id            Int      @id @default(autoincrement())
+  machineId     Int
+  machine       Machine  @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  tarih         DateTime
+  vardiya       String // A | B | C
+  planlananAdet Int
+  uretilenAdet  Int
+  hataliAdet    Int
+
+  @@unique([machineId, tarih, vardiya])
+}
