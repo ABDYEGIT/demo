@@ -69,7 +69,7 @@ export function RevenueLine({
           {...tooltipStyle}
           formatter={(v) => [`${Number(v).toLocaleString("tr-TR")} ${suffix}`, "Ciro"]}
         />
-        <Line type="monotone" dataKey="tutar" stroke={color} strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
+        <Line isAnimationActive={false} type="monotone" dataKey="tutar" stroke={color} strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
       </LineChart>
     </ResponsiveContainer>
   );
@@ -102,8 +102,8 @@ export function ParetoChart({
             return [`%${Number(v).toFixed(1)}`, "Kümülatif"];
           }}
         />
-        <Bar dataKey="yuzde" name="Pay" fill={CHART.amber} radius={[4, 4, 0, 0]} maxBarSize={42} />
-        <Line type="monotone" dataKey="kumulatif" name="Kümülatif" stroke={CHART.teal} strokeWidth={2} dot={{ r: 3 }} />
+        <Bar isAnimationActive={false} dataKey="yuzde" name="Pay" fill={CHART.amber} radius={[4, 4, 0, 0]} maxBarSize={42} />
+        <Line isAnimationActive={false} type="monotone" dataKey="kumulatif" name="Kümülatif" stroke={CHART.teal} strokeWidth={2} dot={{ r: 3 }} />
       </ComposedChart>
     </ResponsiveContainer>
   );
@@ -118,7 +118,7 @@ export function OeeTrendChart({ data }: { data: { gun: string; oee: number }[] }
         <XAxis dataKey="gun" {...axisProps} interval="preserveStartEnd" minTickGap={40} />
         <YAxis {...axisProps} width={40} domain={[0, 100]} tickFormatter={(v: number) => `%${v}`} />
         <Tooltip {...tooltipStyle} formatter={(v) => [`%${Number(v).toFixed(1)}`, "OEE"]} />
-        <Line type="monotone" dataKey="oee" stroke={CHART.teal} strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
+        <Line isAnimationActive={false} type="monotone" dataKey="oee" stroke={CHART.teal} strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
       </LineChart>
     </ResponsiveContainer>
   );
@@ -133,7 +133,7 @@ export function ShiftBarChart({ data }: { data: { vardiya: string; oee: number }
         <XAxis dataKey="vardiya" {...axisProps} />
         <YAxis {...axisProps} width={40} domain={[0, 100]} tickFormatter={(v: number) => `%${v}`} />
         <Tooltip {...tooltipStyle} formatter={(v) => [`%${Number(v).toFixed(1)}`, "OEE"]} />
-        <Bar dataKey="oee" fill={CHART.amber} radius={[4, 4, 0, 0]} maxBarSize={64} />
+        <Bar isAnimationActive={false} dataKey="oee" fill={CHART.amber} radius={[4, 4, 0, 0]} maxBarSize={64} />
       </BarChart>
     </ResponsiveContainer>
   );

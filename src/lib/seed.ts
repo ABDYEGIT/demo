@@ -275,7 +275,8 @@ export async function runSeed(prisma: PrismaClient) {
         const runMin = SHIFT_MIN - downtimeMin;
         const cyclePerMin = machine.hat === "Ekstrüzyon" ? ri(9, 12) : ri(25, 35); // ideal adet/dk
         const planlanan = SHIFT_MIN * cyclePerMin;
-        const perf = isBad ? 0.68 + rnd() * 0.12 : 0.82 + rnd() * 0.14; // 0.82-0.96
+        // Filo OEE'si %55-80 bandında dalgalansın: performans ana kaldıraç
+        const perf = isBad ? 0.55 + rnd() * 0.1 : 0.68 + rnd() * 0.14; // normal 0.68-0.82
         const uretilen = Math.round(runMin * cyclePerMin * perf);
         const scrapRate = isBad ? 0.04 + rnd() * 0.05 : 0.01 + rnd() * 0.03;
         const hatali = Math.round(uretilen * scrapRate);
